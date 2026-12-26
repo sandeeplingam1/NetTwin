@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore a synthetic network topology and simulate failures with NetTwin.">
+<title>NetTwin | Resilience Lab</title><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div><div class="brand"><span class="mark">N</span> NetTwin <span class="muted">/ Resilience Lab</span></div><div class="sub">Network resilience, made visible.</div></div><a href="https://github.com/sandeeplingam1/NetTwin">Source code ↗</a></header>
+<main>
+<section class="intro"><div><h1>What happens when a core fails?</h1><p>Explore a synthetic four-node topology. Remove links or nodes and compare the resulting service path against the baseline.</p></div><span class="lab">Synthetic lab · Offline model</span></section>
+<div class="grid">
+<section class="panel topology"><div class="panel-head"><h2>Topology</h2><span class="caption" id="active-count"></span></div><canvas id="graph" role="img" aria-label="Network topology. The accessible service path and failure status are listed below."></canvas><div class="legend"><span><i class="green"></i> Selected route</span><span><i class="grey"></i> Available</span><span><i class="red"></i> Failed</span></div></section>
+<section class="panel controls"><h2>Failure scenario</h2><div class="presets"><button data-preset="baseline">Baseline</button><button data-preset="core">Core A failure</button><button data-preset="both">Dual core failure</button></div><fieldset><legend>Node failures</legend><div id="nodes" class="checks"></div></fieldset><fieldset><legend>Link failures</legend><div id="links" class="checks"></div></fieldset><button id="reset" class="reset">Reset scenario</button></section>
+</div>
+<section class="results" aria-live="polite"><article class="panel metric"><h2>Service reachability</h2><strong id="status"></strong><span id="impact" class="caption"></span></article><article class="panel metric"><h2>Baseline path cost</h2><strong id="baseline-cost"></strong><span id="baseline-path" class="caption"></span></article><article class="panel metric"><h2>Scenario path cost</h2><strong id="scenario-cost"></strong><span id="scenario-path" class="caption"></span></article></section>
+<footer>Graph-level shortest-path model. This simulation does not represent routing convergence, actual network performance or production topology.</footer></main>
+<script type="module" src="app.mjs"></script></body></html>

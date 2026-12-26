@@ -15,6 +15,16 @@ python -m unittest discover -s tests
 
 The JSON report contains baseline and scenario paths, cumulative link costs and impact classification. Links are modeled as undirected with positive integer costs. Failed elements are removed before path calculation. No packets are transmitted.
 
+## Interactive resilience lab
+
+Run the synthetic topology demo in your browser from the repository root:
+
+```sh
+python -m http.server 8000 --directory docs
+```
+
+Open http://localhost:8000. Toggle node and link failures, compare routes, and inspect service reachability. The browser model runs locally and does not contact network devices. Validate the demo model with `node --test tests/demo.test.mjs`.
+
 ## Model and boundaries
 
 The engine uses Dijkstra shortest paths with deterministic lexical tie-breaking. This is a graph-level availability model, not a packet simulator, routing-protocol implementation or proof of network availability. Use synthetic topologies; do not commit production network layouts.
@@ -23,5 +33,5 @@ The engine uses Dijkstra shortest paths with deterministic lexical tie-breaking.
 
 - Capacity and utilization modeling.
 - Shared-risk link groups and multi-failure scenarios.
-- Topology import adapters and visual reporting.
+- Topology import adapters and richer topology visualizations.
 - Routing-policy and protocol-aware extensions.
