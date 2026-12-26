@@ -1,0 +1,36 @@
+{
+  "nodes": [
+    "access",
+    "core-a",
+    "core-b",
+    "service"
+  ],
+  "links": [
+    {
+      "a": "access",
+      "b": "core-a",
+      "cost": 1
+    },
+    {
+      "a": "core-a",
+      "b": "service",
+      "cost": 1
+    },
+    {
+      "a": "access",
+      "b": "core-b",
+      "cost": 1
+    },
+    {
+      "a": "core-b",
+      "b": "service",
+      "cost": 2
+    }
+  ],
+  "flows": [
+    {
+      "source": "access",
+      "destination": "service"
+    }
+  ]
+}
