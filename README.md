@@ -17,6 +17,8 @@ The JSON report contains baseline and scenario paths, cumulative link costs and 
 
 ## Interactive resilience lab
 
+[**Launch the live resilience lab**](https://sandeeplingam1.github.io/NetTwin/)
+
 Run the synthetic topology demo in your browser from the repository root:
 
 ```sh
