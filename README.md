@@ -4,7 +4,7 @@ A dependency-free Python prototype for topology resilience analysis. Model a net
 
 ## Quick start
 
-Requires Python 3.10+.
+Compatible with Python 3.10+; use a supported Python 3.11+ release. CI tests Python 3.11 and 3.12.
 
 ```sh
 python nettwin.py examples/campus.json
