@@ -10,10 +10,34 @@ Compatible with Python 3.10+; use a supported Python 3.11+ release. CI tests Pyt
 python nettwin.py examples/campus.json
 python nettwin.py examples/campus.json --fail-node core-a
 python nettwin.py examples/campus.json --fail-link access,core-a
+python nettwin.py examples/campus.json --audit-n-1
 python -m unittest discover -s tests
 ```
 
 The JSON report contains baseline and scenario paths, cumulative link costs and impact classification. Links are modeled as undirected with positive integer costs. Failed elements are removed before path calculation. No packets are transmitted.
+
+## N-1 resilience audit
+
+Use `--audit-n-1` to test every individual node and undirected link outage
+against the same intact topology. The report includes counts and affected
+flow paths per scenario, plus a summary of scenarios with:
+
+- **Transit disconnection:** a previously reachable flow loses its path even
+  though both endpoints remain available (a modeled single point of failure).
+- **Endpoint disconnection:** the source or destination itself fails.
+- **Reachable path change:** a surviving route changes or has higher cost.
+
+Flows already unreachable in the intact graph are counted separately and do
+not inflate new outage counts. Summary categories can overlap when a scenario
+affects multiple flows. Counts represent modeled flow entries, not unique
+devices or measured outages. The included four-node campus produces eight
+scenarios (four nodes and four links), no transit disconnections, two endpoint
+disconnections and three reachable path-change scenarios.
+
+The audit reports findings as JSON rather than exiting nonzero for modeled
+outages. Use the existing explicit failure flags to investigate simultaneous
+outages; they cannot be combined with audit mode. This exhaustive sweep is
+intended for small synthetic graphs, not large production routing tables.
 
 ## Interactive resilience lab
 
