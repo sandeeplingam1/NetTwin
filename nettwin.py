@@ -71,6 +71,18 @@ def shortest_path(nodes, links, source, destination, failed_nodes=(), failed_lin
     return None
 
 
+def classify_impact(baseline, scenario):
+    if baseline is None:
+        return "baseline_unreachable"
+    if scenario is None:
+        return "disconnected"
+    if scenario["cost"] > baseline["cost"]:
+        return "higher_cost"
+    if scenario["path"] != baseline["path"]:
+        return "rerouted"
+    return "unchanged"
+
+
 def analyze(data, failed_nodes=(), failed_links=()):
     nodes, links, flows = load_topology(data)
     failed_nodes = set(failed_nodes)
@@ -83,19 +95,57 @@ def analyze(data, failed_nodes=(), failed_links=()):
     for src, dst in flows:
         baseline = shortest_path(nodes, links, src, dst)
         scenario = shortest_path(nodes, links, src, dst, failed_nodes, failed_links)
-        if baseline is None:
-            impact = "baseline_unreachable"
-        elif scenario is None:
-            impact = "disconnected"
-        elif scenario["cost"] > baseline["cost"]:
-            impact = "higher_cost"
-        elif scenario["path"] != baseline["path"]:
-            impact = "rerouted"
-        else:
-            impact = "unchanged"
+        impact = classify_impact(baseline, scenario)
         report.append({"source": src, "destination": dst, "baseline": baseline,
                        "scenario": scenario, "impact": impact})
     return {"failed_nodes": sorted(failed_nodes), "failed_links": sorted(failed_links), "flows": report}
+
+
+def audit_n_minus_one(data):
+    """Evaluate every individual node and link outage against the intact graph."""
+    nodes, links, flows = load_topology(data)
+    baselines = [shortest_path(nodes, links, src, dst) for src, dst in flows]
+    scenarios = []
+    categories = ("baseline_unreachable", "endpoint_disconnected",
+                  "transit_disconnected", "higher_cost", "rerouted", "unchanged")
+
+    def evaluate(failure, failed_nodes=(), failed_links=()):
+        counts = dict.fromkeys(categories, 0)
+        affected = []
+        for (src, dst), baseline in zip(flows, baselines):
+            route = shortest_path(nodes, links, src, dst, failed_nodes, failed_links)
+            impact = classify_impact(baseline, route)
+            if impact == "disconnected":
+                impact = ("endpoint_disconnected" if src in failed_nodes or dst in failed_nodes
+                          else "transit_disconnected")
+            counts[impact] += 1
+            if impact not in ("unchanged", "baseline_unreachable"):
+                affected.append({"source": src, "destination": dst, "impact": impact,
+                                 "baseline": baseline, "scenario": route})
+        scenarios.append({"failure": failure, "impact_counts": counts,
+                          "affected_flows": affected})
+
+    for node in sorted(nodes):
+        evaluate({"kind": "node", "node": node}, failed_nodes=(node,))
+    for link in sorted(links):
+        evaluate({"kind": "link", "link": list(link)}, failed_links=(link,))
+
+    return {
+        "mode": "n_minus_one",
+        "summary": {
+            "scenarios": len(scenarios),
+            "baseline_reachable_flows": sum(path is not None for path in baselines),
+            "baseline_unreachable_flows": sum(path is None for path in baselines),
+            "scenarios_with_transit_disconnection": sum(
+                s["impact_counts"]["transit_disconnected"] > 0 for s in scenarios),
+            "scenarios_with_endpoint_disconnection": sum(
+                s["impact_counts"]["endpoint_disconnected"] > 0 for s in scenarios),
+            "scenarios_with_reachable_path_change": sum(
+                s["impact_counts"]["higher_cost"] + s["impact_counts"]["rerouted"] > 0
+                for s in scenarios),
+        },
+        "scenarios": scenarios,
+    }
 
 
 def main():
@@ -103,13 +153,17 @@ def main():
     parser.add_argument("topology", type=Path)
     parser.add_argument("--fail-node", action="append", default=[])
     parser.add_argument("--fail-link", action="append", default=[], metavar="A,B")
+    parser.add_argument("--audit-n-1", action="store_true",
+                        help="evaluate every single-node and single-link failure")
     args = parser.parse_args()
+    if args.audit_n_1 and (args.fail_node or args.fail_link):
+        parser.error("--audit-n-1 cannot be combined with explicit failures")
     try:
         data = json.loads(args.topology.read_text(encoding="utf-8"))
         links = [tuple(link.split(",")) for link in args.fail_link]
         if any(len(link) != 2 for link in links):
             raise ValueError("failed link requires two comma-separated endpoints")
-        report = analyze(data, args.fail_node, links)
+        report = audit_n_minus_one(data) if args.audit_n_1 else analyze(data, args.fail_node, links)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(report, indent=2))
